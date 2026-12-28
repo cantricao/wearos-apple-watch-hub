@@ -5,7 +5,7 @@ Thumbs.db
 # Android / Gradle / Wear OS
 wearos/.gradle/
 wearos/build/
-wearos/app/build/
+wearos/*/build/
 wearos/local.properties
 wearos/.idea/
 *.iml
