@@ -16,7 +16,7 @@ final class BluetoothSensorManager: NSObject, CBCentralManagerDelegate {
     func toggleScan(currentlyScanning: Bool) {
         if currentlyScanning {
             stopScan()
-            onStateChange?(BleSensorState(isScanning = false, statusMessage = "BLE scan stopped"))
+            onStateChange?(BleSensorState(isScanning: false, statusMessage: "BLE scan stopped"))
             return
         }
 
@@ -28,9 +28,9 @@ final class BluetoothSensorManager: NSObject, CBCentralManagerDelegate {
         if central.state == .poweredOn {
             central.scanForPeripherals(withServices: [Self.heartRateServiceUUID])
             scheduleTimeout()
-            onStateChange?(BleSensorState(isScanning = true, statusMessage = "Scanning HR sensors (20s)…"))
+            onStateChange?(BleSensorState(isScanning: true, statusMessage: "Scanning HR sensors (20s)…"))
         } else {
-            onStateChange?(BleSensorState(isScanning = false, statusMessage = "Bluetooth unavailable (Simulator)"))
+            onStateChange?(BleSensorState(isScanning: false, statusMessage: "Bluetooth unavailable (Simulator)"))
         }
     }
 
@@ -47,7 +47,7 @@ final class BluetoothSensorManager: NSObject, CBCentralManagerDelegate {
             self.centralManager?.stopScan()
             self.timeoutWorkItem = nil
             self.onStateChange?(
-                BleSensorState(isScanning = false, statusMessage = "BLE scan timed out (20s)")
+                BleSensorState(isScanning: false, statusMessage: "BLE scan timed out (20s)")
             )
         }
         timeoutWorkItem = workItem
@@ -59,16 +59,16 @@ final class BluetoothSensorManager: NSObject, CBCentralManagerDelegate {
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
         switch central.state {
         case .poweredOn:
-            onStateChange?(BleSensorState(isScanning = false, statusMessage = "Bluetooth ready"))
+            onStateChange?(BleSensorState(isScanning: false, statusMessage: "Bluetooth ready"))
         case .poweredOff:
             stopScan()
-            onStateChange?(BleSensorState(isScanning = false, statusMessage = "Bluetooth is turned off"))
+            onStateChange?(BleSensorState(isScanning: false, statusMessage: "Bluetooth is turned off"))
         case .unauthorized:
             stopScan()
-            onStateChange?(BleSensorState(isScanning = false, statusMessage = "Bluetooth permission needed"))
+            onStateChange?(BleSensorState(isScanning: false, statusMessage: "Bluetooth permission needed"))
         default:
             stopScan()
-            onStateChange?(BleSensorState(isScanning = false, statusMessage = "Bluetooth unavailable (Simulator)"))
+            onStateChange?(BleSensorState(isScanning: false, statusMessage: "Bluetooth unavailable (Simulator)"))
         }
     }
 
@@ -82,9 +82,9 @@ final class BluetoothSensorManager: NSObject, CBCentralManagerDelegate {
         let name = peripheral.name ?? "BLE Heart Sensor"
         onStateChange?(
             BleSensorState(
-                isScanning = false,
-                connectedDeviceName = name,
-                statusMessage = "Found \(name)"
+                isScanning: false,
+                connectedDeviceName: name,
+                statusMessage: "Found \(name)"
             )
         )
     }
