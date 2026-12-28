@@ -74,5 +74,6 @@ struct BreathTimerView: View {
         }
         .padding(.horizontal, 6)
         .navigationTitle("Breathe")
+        .pulseContainerBackground(tint: PulseTheme.breath, oledTrueBlack: viewModel.oledTrueBlack)
     }
 }

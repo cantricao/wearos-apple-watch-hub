@@ -116,8 +116,16 @@ class PulseFlowViewModel(
         }
 
         PulseRefreshWorker.schedule(app)
-        WellnessStore.saveMetrics(app, _metrics.value)
-        WellnessStore.saveWorkoutSummary(app, _workoutPlan.value)
+        WellnessStore.saveMetrics(app, _metrics.value, markDirty = false)
+        viewModelScope.launch {
+            _tasks.value = WellnessStore.loadTasksFromDb(app)
+            val savedWorkoutName = WellnessStore.loadLatestWorkoutNameFromDb(app)
+            if (savedWorkoutName != null && savedWorkoutName != _workoutPlan.value.name) {
+                _workoutPlan.update { it.copy(name = savedWorkoutName) }
+            } else {
+                WellnessStore.saveWorkoutSummary(app, _workoutPlan.value)
+            }
+        }
         checkAudioCapabilities(app)
         refreshPhoneConnection()
     }
@@ -207,6 +215,9 @@ class PulseFlowViewModel(
         viewModelScope.launch {
             _syncStatus.update { it.copy(statusMessage = "Syncing…") }
             val result = WearDataLayerManager(context).syncSnapshot(_metrics.value, completed)
+            if (result.syncedPackets > 0) {
+                WellnessStore.clearSyncDirty(context)
+            }
             _syncStatus.value = result
         }
     }

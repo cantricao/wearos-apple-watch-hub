@@ -1,10 +1,14 @@
 import Foundation
 import Combine
+import SwiftData
+import SwiftUI
 import WidgetKit
 import PulseFlowCore
 
 @MainActor
 final class PulseFlowViewModel: ObservableObject {
+    private static let oledKey = "oled_true_black"
+
     @Published private(set) var metrics = DailyMetrics()
     @Published private(set) var sensorSource = "Checking HealthKit…"
     @Published private(set) var breathState = BreathSessionState()
@@ -14,18 +18,31 @@ final class PulseFlowViewModel: ObservableObject {
     @Published private(set) var authState = AuthSessionState()
     @Published private(set) var voiceState = VoiceNoteState()
     @Published private(set) var bleState = BleSensorState()
+    @Published var oledTrueBlack: Bool {
+        didSet {
+            PulseAppGroup.defaults.set(oledTrueBlack, forKey: Self.oledKey)
+        }
+    }
 
     private let repository: WellnessRepository
     private let connectivity = WatchConnectivityManager()
     private let bluetooth = BluetoothSensorManager()
     private let healthKit = HealthKitManager()
     private let voiceNotes = VoiceNoteManager()
+    private var modelContext: ModelContext?
     private var timerTask: Task<Void, Never>?
     private var heartRateTask: Task<Void, Never>?
     private var heartRateStep = 0
 
     init(repository: WellnessRepository = MockWellnessRepository()) {
         self.repository = repository
+        let defaults = PulseAppGroup.defaults
+        if defaults.object(forKey: Self.oledKey) == nil {
+            self.oledTrueBlack = true
+        } else {
+            self.oledTrueBlack = defaults.bool(forKey: Self.oledKey)
+        }
+
         connectivity.onStatusChange = { [weak self] status in
             Task { @MainActor in self?.syncStatus = status }
         }
@@ -64,6 +81,25 @@ final class PulseFlowViewModel: ObservableObject {
         connectivity.activate()
         healthKit.requestAuthorizationAndRefresh()
         persistAndReloadWidgets()
+    }
+
+    /// Binds SwiftData ModelContext and hydrates durable records on first launch.
+    func attachModelContext(_ context: ModelContext) {
+        guard modelContext == nil else { return }
+        modelContext = context
+        loadFromSwiftData(context)
+    }
+
+    /// Stops live optical HR sensor and BLE radio when the app enters background
+    /// to avoid unintended battery drain on Apple Watch.
+    func handleScenePhaseChange(_ phase: ScenePhase) {
+        if phase == .background {
+            stopHeartRateMonitoring()
+            bluetooth.stopScan()
+            if bleState.isScanning {
+                bleState = BleSensorState(isScanning: false, connectedDeviceName: bleState.connectedDeviceName, statusMessage: "BLE scan paused (background)")
+            }
+        }
     }
 
     func addHydrationCup() {
@@ -193,7 +229,76 @@ final class PulseFlowViewModel: ObservableObject {
         persistAndReloadWidgets()
     }
 
+    private func loadFromSwiftData(_ context: ModelContext) {
+        if let record = try? context.fetch(FetchDescriptor<PersistedMetricsRecord>()).first {
+            metrics.steps = record.steps
+            metrics.stepGoal = record.stepGoal
+            metrics.activeCalories = record.activeCalories
+            metrics.calorieGoal = record.calorieGoal
+            metrics.hydrationMl = record.hydrationMl
+            metrics.hydrationGoalMl = record.hydrationGoalMl
+            metrics.heartRateBpm = record.heartRateBpm
+        }
+        if let taskRecords = try? context.fetch(FetchDescriptor<PersistedTaskRecord>()), !taskRecords.isEmpty {
+            tasks = taskRecords.sorted { $0.id < $1.id }.map {
+                WellnessTask(id: $0.id, title: $0.title, isCompleted: $0.isCompleted)
+            }
+        } else {
+            saveTasksToSwiftData(context)
+        }
+        if let workoutRecord = try? context.fetch(FetchDescriptor<PersistedWorkoutRecord>()).first {
+            workoutPlan = CustomWorkoutPlan(
+                id: workoutRecord.id,
+                name: workoutRecord.name,
+                activityType: workoutRecord.activityType,
+                steps: workoutPlan.steps
+            )
+        }
+    }
+
+    private func persistToSwiftData() {
+        guard let context = modelContext else { return }
+        if let existing = try? context.fetch(FetchDescriptor<PersistedMetricsRecord>()).first {
+            existing.steps = metrics.steps
+            existing.stepGoal = metrics.stepGoal
+            existing.activeCalories = metrics.activeCalories
+            existing.calorieGoal = metrics.calorieGoal
+            existing.hydrationMl = metrics.hydrationMl
+            existing.hydrationGoalMl = metrics.hydrationGoalMl
+            existing.heartRateBpm = metrics.heartRateBpm
+            existing.updatedAt = .now
+        } else {
+            context.insert(
+                PersistedMetricsRecord(
+                    steps: metrics.steps,
+                    stepGoal: metrics.stepGoal,
+                    activeCalories: metrics.activeCalories,
+                    calorieGoal: metrics.calorieGoal,
+                    hydrationMl: metrics.hydrationMl,
+                    hydrationGoalMl: metrics.hydrationGoalMl,
+                    heartRateBpm: metrics.heartRateBpm
+                )
+            )
+        }
+        saveTasksToSwiftData(context)
+        try? context.save()
+    }
+
+    private func saveTasksToSwiftData(_ context: ModelContext) {
+        let existing = (try? context.fetch(FetchDescriptor<PersistedTaskRecord>())) ?? []
+        let byId = Dictionary(uniqueKeysWithValues: existing.map { ($0.id, $0) })
+        for task in tasks {
+            if let record = byId[task.id] {
+                record.title = task.title
+                record.isCompleted = task.isCompleted
+            } else {
+                context.insert(PersistedTaskRecord(id: task.id, title: task.title, isCompleted: task.isCompleted))
+            }
+        }
+    }
+
     private func persistAndReloadWidgets() {
+        persistToSwiftData()
         let completed = tasks.filter(\.isCompleted).count
         connectivity.persistForWidgets(metrics: metrics, completedTasks: completed)
         WidgetCenter.shared.reloadAllTimelines()

@@ -197,9 +197,9 @@ fun ConnectScreen(
                         )
                         Text(
                             text = if (supportsWatchFacePush) {
-                                "WorkManager 30m · WFF Push OK"
+                                "WorkManager 60m (dirty) · Push OK"
                             } else {
-                                "WorkManager 30m · Push needs API 36"
+                                "WorkManager 60m (dirty) · API 36+"
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = PulseColors.OnSurfaceMuted

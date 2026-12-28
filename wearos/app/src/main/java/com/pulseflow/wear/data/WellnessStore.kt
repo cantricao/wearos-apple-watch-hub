@@ -22,7 +22,8 @@ import kotlinx.coroutines.launch
 /**
  * Dual-layer persistence: writes durable structured data to Room ([PulseFlowDatabase])
  * while maintaining a lightweight SharedPreferences snapshot so Complications and Tiles
- * render synchronously with minimal latency.
+ * render synchronously with minimal latency. Tracks a dirty-sync flag so background
+ * workers only wake the DataLayer radio when user data actually changes.
  */
 object WellnessStore {
     private const val PREFS_NAME = "pulseflow_snapshot"
@@ -34,19 +35,21 @@ object WellnessStore {
     private const val KEY_LAST_SYNC_NOTE = "last_sync_note"
     private const val KEY_LATEST_WORKOUT_NAME = "latest_workout_name"
     private const val KEY_OAUTH_STATUS = "oauth_status"
+    private const val KEY_SYNC_DIRTY = "sync_dirty"
 
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    fun saveMetrics(context: Context, metrics: DailyMetrics) {
+    fun saveMetrics(context: Context, metrics: DailyMetrics, markDirty: Boolean = true) {
         val app = context.applicationContext
-        app.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val editor = app.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .putInt(KEY_HYDRATION_ML, metrics.hydrationMl)
             .putInt(KEY_HYDRATION_GOAL_ML, metrics.hydrationGoalMl)
             .putInt(KEY_STEPS, metrics.steps)
             .putInt(KEY_ACTIVE_CALORIES, metrics.activeCalories)
             .putInt(KEY_HEART_RATE, metrics.heartRateBpm)
-            .apply()
+        if (markDirty) editor.putBoolean(KEY_SYNC_DIRTY, true)
+        editor.apply()
 
         ioScope.launch {
             runCatching {
@@ -78,8 +81,14 @@ object WellnessStore {
         )
     }
 
-    fun saveTasks(context: Context, tasks: List<WellnessTask>) {
+    fun saveTasks(context: Context, tasks: List<WellnessTask>, markDirty: Boolean = true) {
         val app = context.applicationContext
+        if (markDirty) {
+            app.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean(KEY_SYNC_DIRTY, true)
+                .apply()
+        }
         ioScope.launch {
             runCatching {
                 PulseFlowDatabase.getInstance(app).dao().upsertTasks(
@@ -89,7 +98,29 @@ object WellnessStore {
         }
     }
 
-    fun loadTasks(context: Context): List<WellnessTask> = WellnessTask.defaults()
+    suspend fun loadTasksFromDb(context: Context): List<WellnessTask> {
+        return runCatching {
+            val entities = PulseFlowDatabase.getInstance(context.applicationContext)
+                .dao()
+                .getTasksOnce()
+            if (entities.isEmpty()) {
+                val defaults = WellnessTask.defaults()
+                saveTasks(context, defaults, markDirty = false)
+                defaults
+            } else {
+                entities.map { WellnessTask(it.id, it.title, it.isCompleted) }
+            }
+        }.getOrDefault(WellnessTask.defaults())
+    }
+
+    suspend fun loadLatestWorkoutNameFromDb(context: Context): String? {
+        return runCatching {
+            PulseFlowDatabase.getInstance(context.applicationContext)
+                .dao()
+                .getLatestWorkoutPlan()
+                ?.name
+        }.getOrNull() ?: loadLatestWorkoutName(context)
+    }
 
     fun saveWorkoutSummary(context: Context, plan: CustomWorkoutPlan) {
         val app = context.applicationContext
@@ -110,6 +141,17 @@ object WellnessStore {
                 )
             }
         }
+    }
+
+    fun isSyncDirty(context: Context): Boolean =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getBoolean(KEY_SYNC_DIRTY, false)
+
+    fun clearSyncDirty(context: Context) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_SYNC_DIRTY, false)
+            .apply()
     }
 
     fun saveLastSyncNote(context: Context, note: String, path: String = "/pulseflow/sync") {

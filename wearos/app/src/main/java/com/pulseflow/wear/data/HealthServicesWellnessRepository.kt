@@ -13,6 +13,7 @@ import androidx.health.services.client.data.DeltaDataType
 import androidx.health.services.client.data.SampleDataPoint
 import com.pulseflow.wear.model.DailyMetrics
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.guava.await
+import kotlinx.coroutines.isActive
 import kotlin.math.sin
 
 /**
@@ -105,7 +107,7 @@ class HealthServicesWellnessRepository(
                 "Simulated HR (grant BODY_SENSORS)"
             }
             var step = 0
-            while (!isClosedForSend) {
+            while (currentCoroutineContext().isActive) {
                 val wave = (sin(step * 0.65) * 9.0).toInt()
                 val sample = (72 + wave).coerceIn(58, 92)
                 _metrics.update { it.recordHeartRate(sample) }

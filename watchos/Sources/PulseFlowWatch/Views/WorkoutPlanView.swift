@@ -5,6 +5,7 @@ import PulseFlowCore
 /// Authoring/scheduling WorkoutPlan via WorkoutScheduler runs in a paired iOS companion app.
 struct WorkoutPlanView: View {
     let plan: CustomWorkoutPlan
+    var oledTrueBlack: Bool = true
 
     var body: some View {
         List {
@@ -41,6 +42,6 @@ struct WorkoutPlanView: View {
             }
         }
         .navigationTitle("Workout")
-        .containerBackground(PulseTheme.calories.opacity(0.18).gradient, for: .navigation)
+        .pulseContainerBackground(tint: PulseTheme.calories, oledTrueBlack: oledTrueBlack)
     }
 }

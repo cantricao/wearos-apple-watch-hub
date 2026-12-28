@@ -8,7 +8,7 @@ struct PulseFlowWatchApp: App {
 
     var body: some Scene {
         WindowGroup {
-            DashboardView(viewModel: viewModel)
+            RootHostView(viewModel: viewModel)
                 .preferredColorScheme(.dark)
         }
         .modelContainer(for: [
@@ -19,5 +19,21 @@ struct PulseFlowWatchApp: App {
         .backgroundTask(.appRefresh("com.pulseflow.refresh")) {
             await viewModel.handleBackgroundRefresh()
         }
+    }
+}
+
+private struct RootHostView: View {
+    @ObservedObject var viewModel: PulseFlowViewModel
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
+
+    var body: some View {
+        DashboardView(viewModel: viewModel)
+            .onAppear {
+                viewModel.attachModelContext(modelContext)
+            }
+            .onChange(of: scenePhase) { _, newPhase in
+                viewModel.handleScenePhaseChange(newPhase)
+            }
     }
 }

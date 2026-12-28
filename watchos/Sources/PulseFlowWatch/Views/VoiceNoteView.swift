@@ -42,6 +42,6 @@ struct VoiceNoteView: View {
         }
         .padding(.horizontal, 8)
         .navigationTitle("Voice Note")
-        .containerBackground(PulseTheme.steps.opacity(0.18).gradient, for: .navigation)
+        .pulseContainerBackground(tint: PulseTheme.steps, oledTrueBlack: viewModel.oledTrueBlack)
     }
 }

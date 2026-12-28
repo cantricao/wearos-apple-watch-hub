@@ -64,6 +64,9 @@ interface PulseFlowDao {
     @Query("SELECT * FROM wellness_tasks ORDER BY id ASC")
     fun observeTasks(): Flow<List<WellnessTaskEntity>>
 
+    @Query("SELECT * FROM wellness_tasks ORDER BY id ASC")
+    suspend fun getTasksOnce(): List<WellnessTaskEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertTasks(tasks: List<WellnessTaskEntity>)
 
@@ -100,7 +103,7 @@ abstract class PulseFlowDatabase : RoomDatabase() {
                     context.applicationContext,
                     PulseFlowDatabase::class.java,
                     "pulseflow_wear.db"
-                ).fallbackToDestructiveMigration().build().also { INSTANCE = it }
+                ).fallbackToDestructiveMigration(dropAllTables = true).build().also { INSTANCE = it }
             }
         }
     }

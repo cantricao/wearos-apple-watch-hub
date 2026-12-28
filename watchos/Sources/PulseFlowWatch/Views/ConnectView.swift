@@ -5,6 +5,19 @@ struct ConnectView: View {
 
     var body: some View {
         List {
+            Section("Battery") {
+                Toggle(isOn: $viewModel.oledTrueBlack) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("OLED True Black")
+                            .font(.footnote.weight(.semibold))
+                        Text("Turns off background pixels")
+                            .font(.caption2)
+                            .foregroundStyle(PulseTheme.textMuted)
+                    }
+                }
+                .tint(PulseTheme.steps)
+            }
+
             Section("WatchConnectivity") {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(viewModel.syncStatus.isPhoneReachable ? "iPhone Reachable" : "Standalone")
@@ -53,13 +66,13 @@ struct ConnectView: View {
                         .foregroundStyle(PulseTheme.textMuted)
                 }
 
-                Button(viewModel.bleState.isScanning ? "Stop Scan" : "Scan BLE (0x180D)") {
+                Button(viewModel.bleState.isScanning ? "Stop Scan" : "Scan BLE (20s)") {
                     viewModel.toggleBleScan()
                 }
                 .buttonStyle(.bordered)
             }
         }
         .navigationTitle("Connect")
-        .containerBackground(PulseTheme.hydration.opacity(0.18).gradient, for: .navigation)
+        .pulseContainerBackground(tint: PulseTheme.hydration, oledTrueBlack: viewModel.oledTrueBlack)
     }
 }

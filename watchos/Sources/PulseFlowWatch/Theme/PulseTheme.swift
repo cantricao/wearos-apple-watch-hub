@@ -12,3 +12,16 @@ enum PulseTheme {
     static let textPrimary = Color(red: 0.97, green: 0.98, blue: 0.99)
     static let textMuted = Color(red: 0.58, green: 0.64, blue: 0.72)
 }
+
+extension View {
+    /// Applies true-black OLED background when Battery Saver mode is enabled,
+    /// otherwise uses the watchOS 10+ tinted gradient.
+    @ViewBuilder
+    func pulseContainerBackground(tint: Color, oledTrueBlack: Bool, opacity: Double = 0.18) -> some View {
+        if oledTrueBlack {
+            self.containerBackground(Color.black, for: .navigation)
+        } else {
+            self.containerBackground(tint.opacity(opacity).gradient, for: .navigation)
+        }
+    }
+}

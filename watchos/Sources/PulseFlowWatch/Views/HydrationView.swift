@@ -99,6 +99,6 @@ struct HydrationView: View {
             isFocused = true
         }
         .navigationTitle("Hydration")
-        .containerBackground(PulseTheme.hydration.opacity(0.2).gradient, for: .navigation)
+        .pulseContainerBackground(tint: PulseTheme.hydration, oledTrueBlack: viewModel.oledTrueBlack, opacity: 0.2)
     }
 }

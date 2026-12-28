@@ -11,8 +11,9 @@ import com.pulseflow.wear.data.WellnessStore
 import java.util.concurrent.TimeUnit
 
 /**
- * Periodic background refresh worker giving Wear OS parity with watchOS
- * `.backgroundTask(.appRefresh(...))`. Refreshes Complications, Tiles, and DataLayer snapshot.
+ * Battery-conscious periodic refresh worker (parity with watchOS `.backgroundTask(.appRefresh)`).
+ * Runs every 60 minutes, refreshes watch surfaces, and only wakes the DataLayer radio when
+ * local metrics or tasks have changed since the last sync.
  */
 class PulseRefreshWorker(
     appContext: Context,
@@ -20,10 +21,18 @@ class PulseRefreshWorker(
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
+        if (!WellnessStore.isSyncDirty(applicationContext)) {
+            return Result.success()
+        }
         val metrics = WellnessStore.loadMetrics(applicationContext)
+        val completedTasks = WellnessStore.loadTasksFromDb(applicationContext).count { it.isCompleted }
         WellnessStore.requestSurfaceUpdates(applicationContext)
-        runCatching {
-            WearDataLayerManager(applicationContext).syncSnapshot(metrics, completedTasks = 0)
+        val synced = runCatching {
+            val status = WearDataLayerManager(applicationContext).syncSnapshot(metrics, completedTasks)
+            status.syncedPackets > 0
+        }.getOrDefault(false)
+        if (synced) {
+            WellnessStore.clearSyncDirty(applicationContext)
         }
         return Result.success()
     }
@@ -32,7 +41,7 @@ class PulseRefreshWorker(
         private const val WORK_NAME = "pulseflow_periodic_refresh"
 
         fun schedule(context: Context) {
-            val request = PeriodicWorkRequestBuilder<PulseRefreshWorker>(30, TimeUnit.MINUTES)
+            val request = PeriodicWorkRequestBuilder<PulseRefreshWorker>(60, TimeUnit.MINUTES)
                 .build()
             WorkManager.getInstance(context.applicationContext)
                 .enqueueUniquePeriodicWork(

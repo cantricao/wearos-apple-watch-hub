@@ -51,6 +51,6 @@ struct TasksView: View {
             }
         }
         .navigationTitle("Habits")
-        .containerBackground(PulseTheme.steps.opacity(0.18).gradient, for: .navigation)
+        .pulseContainerBackground(tint: PulseTheme.steps, oledTrueBlack: viewModel.oledTrueBlack)
     }
 }

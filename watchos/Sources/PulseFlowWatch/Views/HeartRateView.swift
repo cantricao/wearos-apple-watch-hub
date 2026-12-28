@@ -48,7 +48,7 @@ struct HeartRateView: View {
             viewModel.stopHeartRateMonitoring()
         }
         .navigationTitle("Heart Rate")
-        .containerBackground(PulseTheme.heartRate.opacity(0.18).gradient, for: .navigation)
+        .pulseContainerBackground(tint: PulseTheme.heartRate, oledTrueBlack: viewModel.oledTrueBlack)
     }
 }
 

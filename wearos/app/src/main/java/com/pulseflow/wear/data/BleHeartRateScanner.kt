@@ -11,14 +11,17 @@ import android.bluetooth.le.ScanSettings
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.ParcelUuid
 import androidx.core.content.ContextCompat
 import com.pulseflow.wear.model.BleSensorState
 import java.util.UUID
 
 /**
- * BLE Heart Rate Service scanner (UUID 0x180D) giving Wear OS full parity
- * with watchOS BluetoothSensorManager.
+ * Battery-conscious BLE Heart Rate Service scanner (UUID 0x180D) giving Wear OS
+ * full parity with watchOS BluetoothSensorManager. Uses LOW_POWER scan mode and
+ * stops automatically after 20 seconds so the radio never drains the watch battery.
  */
 class BleHeartRateScanner(
     private val context: Context,
@@ -27,10 +30,13 @@ class BleHeartRateScanner(
     companion object {
         val HEART_RATE_SERVICE_UUID: UUID =
             UUID.fromString("0000180D-0000-1000-8000-00805F9B34FB")
+        const val SCAN_TIMEOUT_MS = 20_000L
     }
 
     private var scanner: BluetoothLeScanner? = null
     private var scanCallback: ScanCallback? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var timeoutRunnable: Runnable? = null
 
     fun hasRequiredPermissions(): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -73,7 +79,7 @@ class BleHeartRateScanner(
             .setServiceUuid(ParcelUuid(HEART_RATE_SERVICE_UUID))
             .build()
         val settings = ScanSettings.Builder()
-            .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
+            .setScanMode(ScanSettings.SCAN_MODE_LOW_POWER)
             .build()
 
         val callback = object : ScanCallback() {
@@ -104,8 +110,27 @@ class BleHeartRateScanner(
         scanCallback = callback
         runCatching {
             leScanner.startScan(listOf(filter), settings, callback)
-            onStateChange(BleSensorState(isScanning = true, statusMessage = "Scanning HR sensors…"))
+            val timeout = Runnable {
+                if (scanCallback != null) {
+                    stopScan()
+                    onStateChange(
+                        BleSensorState(
+                            isScanning = false,
+                            statusMessage = "BLE scan timed out (20s)"
+                        )
+                    )
+                }
+            }
+            timeoutRunnable = timeout
+            mainHandler.postDelayed(timeout, SCAN_TIMEOUT_MS)
+            onStateChange(
+                BleSensorState(
+                    isScanning = true,
+                    statusMessage = "Scanning HR sensors (low power, 20s)…"
+                )
+            )
         }.onFailure {
+            stopScan()
             onStateChange(
                 BleSensorState(isScanning = false, statusMessage = "BLE scan unavailable")
             )
@@ -114,6 +139,8 @@ class BleHeartRateScanner(
 
     @SuppressLint("MissingPermission")
     fun stopScan() {
+        timeoutRunnable?.let { mainHandler.removeCallbacks(it) }
+        timeoutRunnable = null
         val cb = scanCallback ?: return
         runCatching { scanner?.stopScan(cb) }
         scanCallback = null

@@ -50,7 +50,7 @@ struct DashboardView: View {
                     }
 
                     NavigationLink {
-                        WorkoutPlanView(plan: viewModel.workoutPlan)
+                        WorkoutPlanView(plan: viewModel.workoutPlan, oledTrueBlack: viewModel.oledTrueBlack)
                     } label: {
                         NavRowLabel(
                             systemImage: "figure.run",
@@ -106,7 +106,7 @@ struct DashboardView: View {
                 }
             }
             .navigationTitle("PulseFlow")
-            .containerBackground(PulseTheme.steps.opacity(0.18).gradient, for: .navigation)
+            .pulseContainerBackground(tint: PulseTheme.steps, oledTrueBlack: viewModel.oledTrueBlack)
         }
     }
 }
