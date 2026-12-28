@@ -32,10 +32,18 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate
 
-      - name: Build watchOS app for Simulator
+      - name: Build watchOS app & WidgetKit extension for Simulator
         run: |
           xcodebuild build \
             -project PulseFlowWatch.xcodeproj \
             -scheme PulseFlowWatch \
             -destination 'generic/platform=watchOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Build iOS companion app for Simulator
+        run: |
+          xcodebuild build \
+            -project PulseFlowWatch.xcodeproj \
+            -scheme PulseFlowiOS \
+            -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO

@@ -39,12 +39,14 @@ fun PulseFlowWearApp(viewModel: PulseFlowViewModel = viewModel()) {
 
     val navController = rememberSwipeDismissableNavController()
     val metrics by viewModel.metrics.collectAsStateWithLifecycle()
+    val sensorSource by viewModel.sensorSource.collectAsStateWithLifecycle()
     val breathState by viewModel.breathState.collectAsStateWithLifecycle()
     val tasks by viewModel.tasks.collectAsStateWithLifecycle()
     val workoutPlan by viewModel.workoutPlan.collectAsStateWithLifecycle()
     val syncStatus by viewModel.syncStatus.collectAsStateWithLifecycle()
     val authState by viewModel.authState.collectAsStateWithLifecycle()
     val voiceState by viewModel.voiceState.collectAsStateWithLifecycle()
+    val bleState by viewModel.bleState.collectAsStateWithLifecycle()
 
     AppScaffold {
         SwipeDismissableNavHost(
@@ -85,6 +87,7 @@ fun PulseFlowWearApp(viewModel: PulseFlowViewModel = viewModel()) {
             composable(WearRoutes.HEART_RATE) {
                 HeartRateScreen(
                     metrics = metrics,
+                    sensorSource = sensorSource,
                     onStartMonitoring = viewModel::startHeartRateMonitoring,
                     onStopMonitoring = viewModel::stopHeartRateMonitoring
                 )
@@ -111,9 +114,11 @@ fun PulseFlowWearApp(viewModel: PulseFlowViewModel = viewModel()) {
                 ConnectScreen(
                     syncStatus = syncStatus,
                     authState = authState,
+                    bleState = bleState,
                     supportsWatchFacePush = viewModel.supportsWatchFacePush(),
                     onSyncNow = viewModel::syncWithPhone,
                     onRefreshNodes = viewModel::refreshPhoneConnection,
+                    onToggleBleScan = viewModel::toggleBleScan,
                     onSignIn = viewModel::startOAuthPkceSignIn,
                     onSignOut = viewModel::signOutOAuth
                 )

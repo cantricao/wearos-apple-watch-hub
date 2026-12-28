@@ -72,4 +72,21 @@ final class WellnessModelsTests: XCTestCase {
         XCTAssertEqual(defaults.count, 4)
         XCTAssertEqual(defaults.filter(\.isCompleted).count, 1)
     }
+
+    func testPKCEChallengeMatchesRFC7636Vector() {
+        // Official RFC 7636 Appendix B test vector
+        let challenge = PKCEHelper.challengeS256(for: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")
+        XCTAssertEqual(challenge, "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM")
+        let authURL = OAuthConfig().buildAuthorizationURLString(
+            codeVerifier: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk",
+            state: "state123"
+        )
+        XCTAssertTrue(authURL.contains("code_challenge_method=S256"))
+        XCTAssertTrue(authURL.contains("state=state123"))
+    }
+
+    func testAppGroupIdentifier() {
+        XCTAssertEqual(PulseAppGroup.identifier, "group.com.pulseflow.shared")
+        XCTAssertNotNil(PulseAppGroup.defaults)
+    }
 }

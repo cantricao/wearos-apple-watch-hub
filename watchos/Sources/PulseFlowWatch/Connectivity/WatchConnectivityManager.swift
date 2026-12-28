@@ -2,10 +2,11 @@ import Foundation
 import WatchConnectivity
 import PulseFlowCore
 
-/// Active WatchConnectivity integration (ported from Apple's TransferringDataWithWatchConnectivity
-/// without legacy WatchKit storyboards).
+/// Active WatchConnectivity integration using shared App Group defaults (with clean
+/// fallback to `UserDefaults.standard` for unsigned Simulator builds).
 final class WatchConnectivityManager: NSObject, WCSessionDelegate {
     var onStatusChange: ((SyncStatus) -> Void)?
+    var onAuthMessage: ((String) -> Void)?
     private var sentCount = 0
 
     func activate() {
@@ -62,8 +63,18 @@ final class WatchConnectivityManager: NSObject, WCSessionDelegate {
         }
     }
 
+    func requestOAuthOnPhone(authURL: String) -> Bool {
+        guard WCSession.isSupported(),
+              WCSession.default.activationState == .activated,
+              WCSession.default.isReachable else {
+            return false
+        }
+        WCSession.default.sendMessage(["type": "oauth_request", "url": authURL], replyHandler: nil)
+        return true
+    }
+
     func persistForWidgets(metrics: DailyMetrics, completedTasks: Int) {
-        let defaults = UserDefaults.standard
+        let defaults = PulseAppGroup.defaults
         defaults.set(metrics.hydrationMl, forKey: "hydration_ml")
         defaults.set(metrics.hydrationGoalMl, forKey: "hydration_goal_ml")
         defaults.set(metrics.steps, forKey: "steps")
@@ -98,5 +109,11 @@ final class WatchConnectivityManager: NSObject, WCSessionDelegate {
                 syncedPackets: sentCount
             )
         )
+    }
+
+    func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        if let account = message["oauth_account"] as? String {
+            onAuthMessage?(account)
+        }
     }
 }

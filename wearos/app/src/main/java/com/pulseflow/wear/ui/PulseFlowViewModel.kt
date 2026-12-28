@@ -14,6 +14,8 @@ import android.os.Build
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.wear.remote.interactions.RemoteActivityHelper
+import com.pulseflow.wear.data.BleHeartRateScanner
+import com.pulseflow.wear.data.HealthServicesWellnessRepository
 import com.pulseflow.wear.data.MockWellnessRepository
 import com.pulseflow.wear.data.WearDataLayerManager
 import com.pulseflow.wear.data.WellnessRepository
@@ -27,6 +29,7 @@ import com.pulseflow.wear.model.OAuthConfig
 import com.pulseflow.wear.model.SyncStatus
 import com.pulseflow.wear.model.VoiceNoteState
 import com.pulseflow.wear.model.WellnessTask
+import com.pulseflow.wear.workers.PulseRefreshWorker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -42,14 +45,17 @@ import java.io.ByteArrayOutputStream
 import java.util.UUID
 
 class PulseFlowViewModel(
-    private val repository: WellnessRepository = MockWellnessRepository()
+    private val fallbackRepository: WellnessRepository = MockWellnessRepository()
 ) : ViewModel() {
 
-    val metrics: StateFlow<DailyMetrics> = repository.metrics.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000L),
-        initialValue = DailyMetrics()
-    )
+    private var healthRepo: HealthServicesWellnessRepository? = null
+    private var bleScanner: BleHeartRateScanner? = null
+
+    private val _metrics = MutableStateFlow(DailyMetrics())
+    val metrics: StateFlow<DailyMetrics> = _metrics.asStateFlow()
+
+    private val _sensorSource = MutableStateFlow("Mock (initializing)")
+    val sensorSource: StateFlow<String> = _sensorSource.asStateFlow()
 
     private val _breathState = MutableStateFlow(BreathSessionState())
     val breathState: StateFlow<BreathSessionState> = _breathState.asStateFlow()
@@ -72,6 +78,7 @@ class PulseFlowViewModel(
     private val _bleState = MutableStateFlow(BleSensorState())
     val bleState: StateFlow<BleSensorState> = _bleState.asStateFlow()
 
+    private var metricsCollectorJob: Job? = null
     private var timerJob: Job? = null
     private var heartRateJob: Job? = null
     private var recordingJob: Job? = null
@@ -79,22 +86,51 @@ class PulseFlowViewModel(
     private var appContext: Context? = null
     private var recordedPcm: ByteArray = ByteArray(0)
 
+    init {
+        metricsCollectorJob = viewModelScope.launch {
+            fallbackRepository.metrics.collect { _metrics.value = it }
+        }
+    }
+
     fun attachContext(context: Context) {
         if (appContext != null) return
         val app = context.applicationContext
         appContext = app
-        WellnessStore.saveMetrics(app, metrics.value)
+
+        // Upgrade from mock repository to Health Services (with automatic emulator fallback).
+        val hsRepo = HealthServicesWellnessRepository(app)
+        healthRepo = hsRepo
+        metricsCollectorJob?.cancel()
+        metricsCollectorJob = viewModelScope.launch {
+            hsRepo.metrics.collect { _metrics.value = it }
+        }
+        viewModelScope.launch {
+            hsRepo.sensorSource.collect { _sensorSource.value = it }
+        }
+        viewModelScope.launch {
+            hsRepo.refreshPassiveCapabilities()
+        }
+
+        bleScanner = BleHeartRateScanner(app) { state ->
+            _bleState.value = state
+        }
+
+        PulseRefreshWorker.schedule(app)
+        WellnessStore.saveMetrics(app, _metrics.value)
+        WellnessStore.saveWorkoutSummary(app, _workoutPlan.value)
         checkAudioCapabilities(app)
         refreshPhoneConnection()
     }
 
+    private fun activeRepository(): WellnessRepository = healthRepo ?: fallbackRepository
+
     fun addHydrationCup() {
-        repository.adjustHydration(DailyMetrics.CUP_SIZE_ML)
+        activeRepository().adjustHydration(DailyMetrics.CUP_SIZE_ML)
         persistSnapshot()
     }
 
     fun removeHydrationCup() {
-        repository.adjustHydration(-DailyMetrics.CUP_SIZE_ML)
+        activeRepository().adjustHydration(-DailyMetrics.CUP_SIZE_ML)
         persistSnapshot()
     }
 
@@ -104,6 +140,14 @@ class PulseFlowViewModel(
                 if (task.id == id) task.copy(isCompleted = !task.isCompleted) else task
             }
         }
+        appContext?.let { WellnessStore.saveTasks(it, _tasks.value) }
+    }
+
+    fun toggleBleScan() {
+        bleScanner?.toggleScan(currentlyScanning = _bleState.value.isScanning)
+            ?: run {
+                _bleState.value = BleSensorState(statusMessage = "BLE scanner unavailable")
+            }
     }
 
     fun selectBreathDuration(minutes: Int) {
@@ -140,7 +184,7 @@ class PulseFlowViewModel(
     fun startHeartRateMonitoring() {
         if (heartRateJob?.isActive == true) return
         heartRateJob = viewModelScope.launch {
-            repository.heartRateSamples().collect { }
+            activeRepository().heartRateSamples().collect { }
         }
     }
 
@@ -162,7 +206,7 @@ class PulseFlowViewModel(
         val completed = _tasks.value.count { it.isCompleted }
         viewModelScope.launch {
             _syncStatus.update { it.copy(statusMessage = "Syncing…") }
-            val result = WearDataLayerManager(context).syncSnapshot(metrics.value, completed)
+            val result = WearDataLayerManager(context).syncSnapshot(_metrics.value, completed)
             _syncStatus.value = result
         }
     }
@@ -370,7 +414,7 @@ class PulseFlowViewModel(
     }
 
     private fun persistSnapshot() {
-        appContext?.let { WellnessStore.saveMetrics(it, metrics.value) }
+        appContext?.let { WellnessStore.saveMetrics(it, _metrics.value) }
     }
 
     private fun stopBreathTimer() {
@@ -380,6 +424,7 @@ class PulseFlowViewModel(
     }
 
     override fun onCleared() {
+        bleScanner?.stopScan()
         stopBreathTimer()
         stopHeartRateMonitoring()
         stopVoiceRecording()

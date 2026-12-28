@@ -53,7 +53,7 @@ struct PulseTimelineProvider: TimelineProvider {
     }
 
     private func loadEntry(at date: Date) -> PulseWidgetEntry {
-        let defaults = UserDefaults.standard
+        let defaults = PulseAppGroup.defaults
         let hydration = defaults.object(forKey: "hydration_ml") as? Int ?? 1250
         let goal = defaults.object(forKey: "hydration_goal_ml") as? Int ?? 2000
         let steps = defaults.object(forKey: "steps") as? Int ?? 6420

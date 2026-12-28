@@ -3,6 +3,7 @@ options:
   bundleIdPrefix: com.pulseflow
   deploymentTarget:
     watchOS: "10.0"
+    iOS: "17.0"
 settings:
   base:
     SWIFT_VERSION: "5.9"
@@ -17,7 +18,18 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.pulseflow.core
         GENERATE_INFOPLIST_FILE: true
         CURRENT_PROJECT_VERSION: "1"
-        MARKETING_VERSION: "1.0.0"
+        MARKETING_VERSION: "1.2.0"
+  PulseFlowCoreiOS:
+    type: framework
+    platform: iOS
+    sources:
+      - path: Sources/PulseFlowCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.pulseflow.core.ios
+        GENERATE_INFOPLIST_FILE: true
+        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "1.2.0"
   PulseFlowWidgets:
     type: app-extension
     platform: watchOS
@@ -31,7 +43,7 @@ targets:
         GENERATE_INFOPLIST_FILE: false
         INFOPLIST_FILE: Sources/PulseFlowWidgets/Info.plist
         CURRENT_PROJECT_VERSION: "1"
-        MARKETING_VERSION: "1.0.0"
+        MARKETING_VERSION: "1.2.0"
         SKIP_INSTALL: true
   PulseFlowWatch:
     type: application
@@ -47,8 +59,23 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.pulseflow.watch
         GENERATE_INFOPLIST_FILE: false
         INFOPLIST_FILE: Sources/PulseFlowWatch/Info.plist
-        CURRENT_PROJECT_VERSION: "1"
-        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "3"
+        MARKETING_VERSION: "1.2.0"
         ENABLE_PREVIEWS: true
         TARGETED_DEVICE_FAMILY: "4"
         WK_APPLICATION: true
+  PulseFlowiOS:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources/PulseFlowiOS
+    dependencies:
+      - target: PulseFlowCoreiOS
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.pulseflow.ios
+        GENERATE_INFOPLIST_FILE: false
+        INFOPLIST_FILE: Sources/PulseFlowiOS/Info.plist
+        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "1.0.0"
+        TARGETED_DEVICE_FAMILY: "1"

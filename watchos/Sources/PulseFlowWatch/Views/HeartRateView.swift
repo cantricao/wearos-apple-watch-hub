@@ -16,9 +16,10 @@ struct HeartRateView: View {
                             .repeatForever(autoreverses: true),
                         value: isPulsing
                     )
-                Text("LIVE (SIM)")
+                Text(viewModel.sensorSource)
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(PulseTheme.heartRate)
+                    .lineLimit(1)
             }
 
             HStack(alignment: .firstTextBaseline, spacing: 4) {
@@ -47,6 +48,7 @@ struct HeartRateView: View {
             viewModel.stopHeartRateMonitoring()
         }
         .navigationTitle("Heart Rate")
+        .containerBackground(PulseTheme.heartRate.opacity(0.18).gradient, for: .navigation)
     }
 }
 

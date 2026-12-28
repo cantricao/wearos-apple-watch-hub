@@ -24,6 +24,11 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.rotary.onRotaryScrollEvent
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.Button
@@ -61,6 +66,20 @@ fun HydrationScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .semantics {
+                    contentDescription = "Daily hydration"
+                    stateDescription = "${metrics.hydrationMl} of ${metrics.hydrationGoalMl} milliliters"
+                    customActions = listOf(
+                        CustomAccessibilityAction("Add 250 milliliters") {
+                            onAddCup()
+                            true
+                        },
+                        CustomAccessibilityAction("Remove 250 milliliters") {
+                            onRemoveCup()
+                            true
+                        }
+                    )
+                }
                 .onRotaryScrollEvent { event ->
                     rotaryAccumulator += event.verticalScrollPixels
                     if (rotaryAccumulator >= 40f) {
@@ -117,7 +136,9 @@ fun HydrationScreen(
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onRemoveCup()
                         },
-                        modifier = Modifier.size(44.dp),
+                        modifier = Modifier
+                            .size(44.dp)
+                            .semantics { contentDescription = "Remove 250 milliliters" },
                         colors = ButtonDefaults.filledTonalButtonColors(
                             containerColor = PulseColors.SurfaceVariant
                         )
@@ -129,10 +150,12 @@ fun HydrationScreen(
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             onAddCup()
                         },
-                        modifier = Modifier.size(44.dp),
+                        modifier = Modifier
+                            .size(44.dp)
+                            .semantics { contentDescription = "Add 250 milliliters" },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = PulseColors.Hydration,
-                            contentColor = ColorBlack
+                            contentColor = PulseColors.Background
                         )
                     ) {
                         Text(text = "+", fontWeight = FontWeight.Bold)
@@ -148,5 +171,3 @@ fun HydrationScreen(
         }
     }
 }
-
-private val ColorBlack = PulseColors.Background

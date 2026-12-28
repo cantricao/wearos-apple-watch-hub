@@ -1,4 +1,6 @@
 import SwiftUI
+import SwiftData
+import PulseFlowCore
 
 @main
 struct PulseFlowWatchApp: App {
@@ -9,6 +11,11 @@ struct PulseFlowWatchApp: App {
             DashboardView(viewModel: viewModel)
                 .preferredColorScheme(.dark)
         }
+        .modelContainer(for: [
+            PersistedMetricsRecord.self,
+            PersistedTaskRecord.self,
+            PersistedWorkoutRecord.self
+        ])
         .backgroundTask(.appRefresh("com.pulseflow.refresh")) {
             await viewModel.handleBackgroundRefresh()
         }

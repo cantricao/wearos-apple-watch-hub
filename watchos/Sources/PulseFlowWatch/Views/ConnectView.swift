@@ -23,6 +23,26 @@ struct ConnectView: View {
                 .foregroundStyle(.black)
             }
 
+            Section("OAuth 2.0 PKCE") {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(viewModel.authState.isSignedIn ? "OAuth Connected" : "Not signed in")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(PulseTheme.textPrimary)
+                    Text(viewModel.authState.accountLabel ?? viewModel.authState.statusMessage)
+                        .font(.caption2)
+                        .foregroundStyle(PulseTheme.textMuted)
+                }
+
+                Button(viewModel.authState.isSignedIn ? "Sign Out" : "Sign In via Phone") {
+                    if viewModel.authState.isSignedIn {
+                        viewModel.signOutOAuth()
+                    } else {
+                        viewModel.startOAuthPkceSignIn()
+                    }
+                }
+                .buttonStyle(.bordered)
+            }
+
             Section("BLE Heart Sensor") {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(viewModel.bleState.connectedDeviceName ?? "No external sensor")

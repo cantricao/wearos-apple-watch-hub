@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "PulseFlowWear"
-include(":app")
+include(":app", ":phone")

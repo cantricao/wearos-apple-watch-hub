@@ -1,0 +1,19 @@
+{
+    "logs": [
+        {
+            "outputFile": "com.pulseflow.phone-mergeDebugResources-38:/values-v30/values-v30.xml",
+            "map": [
+                {
+                    "source": "/home/antigravity/.gradle/caches/8.8/transforms/12879aa51fd8e7840c66d64ea5b35cbf/transformed/material3-release/res/values-v30/values-v30.xml",
+                    "from": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "55",
+                        "endColumns": "72",
+                        "endOffsets": "123"
+                    }
+                }
+            ]
+        }
+    ]
+}

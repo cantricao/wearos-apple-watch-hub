@@ -10,21 +10,20 @@ Use this repository as a side-by-side reference for smartwatch architecture, rot
 
 Both native apps implement **PulseFlow**, a lightweight standalone wellness companion:
 
-| Screen / Capability | Wear OS (`wearos/`) | Apple Watch (`watchos/`) |
+| Screen / Capability | Wear OS (`wearos/app` + `wearos/phone`) | Apple Watch (`watchos/` + `PulseFlowiOS`) |
 | --- | --- | --- |
 | **Today Dashboard** | Concentric `Canvas` activity rings inside `TransformingLazyColumn` | Concentric `Circle.trim` activity rings + watchOS 10 `.containerBackground` |
-| **Hydration Tracker** | `CircularProgressIndicator` + `onRotaryScrollEvent` (`±250 ml`) + haptics | `Circle.trim` gauge + `.digitalCrownRotation` (`±250 ml`) + VoiceOver adjustable action |
+| **Hydration Tracker** | `±250 ml`, rotary scroll, haptics + **TalkBack custom actions** | `±250 ml`, Digital Crown, haptics + **VoiceOver adjustable action** |
 | **Daily Habits & Chart** | `CheckboxButton` list + weekly bar chart (`TasksScreen`) | Checklist + **Swift Charts** `BarMark` trend (`TasksView`) |
-| **Workout Plan** | Structured interval preview (`WorkoutPlanScreen`) | Structured interval preview matching WorkoutKit concepts (`WorkoutPlanView`) |
+| **Workout Plan & Builder** | Watch interval preview + **Android phone Workout Builder** (`:phone`) | Watch interval preview + **iOS `WorkoutKit` scheduler** (`PulseFlowiOS`) |
 | **Breath Timer** | Animated breathing orb (`1m` / `3m` / `5m` presets, box cycle) | Animated breathing orb (`1m` / `3m` / `5m` presets, box cycle) |
-| **Heart Rate Monitor** | Pulsing heart icon + simulated live BPM stream + 7-sample sparkline | Pulsing heart icon + simulated live BPM + `CoreBluetooth` (`0x180D`) scanner |
-| **Voice Note** | `AudioRecord` / `AudioTrack` memo recorder with permission & fallback (`VoiceNoteScreen`) | — (WearSpeakerSample port) |
-| **Watch Face Surfaces** | Active `ComplicationDataSourceService`, ProtoLayout `TileService`, declarative `watchface-wff/` XML | Modern **WidgetKit** `WidgetBundle` (2 widgets, 4 accessory families, timeline projection) |
-| **Phone Sync & Auth** | `DataLayer` (`DataClient` / `MessageClient` / `CapabilityClient`) + OAuth 2.0 PKCE + API 36 Watch Face Push check | `WatchConnectivity` (`WCSessionDelegate`) + `.backgroundTask(.appRefresh)` |
+| **Heart Rate & Sensors** | **Health Services** (`MeasureClient` / `PassiveMonitoringClient`) + **BLE `0x180D` scanner** | **HealthKit** (`HKWorkoutSession` / `HKStatisticsQuery`) + **CoreBluetooth `0x180D` scanner** |
+| **Voice Note** | `AudioRecord` / `AudioTrack` memo recorder (`VoiceNoteScreen`) | `AVAudioRecorder` / `AVAudioPlayer` memo recorder (`VoiceNoteView`) |
+| **Watch Face Surfaces** | `ComplicationDataSourceService`, ProtoLayout `TileService`, `watchface-wff/` XML | **WidgetKit** `WidgetBundle` (2 widgets, 4 families, 8h timeline projection) |
+| **Companion Phone & Auth** | **`wearos/phone/`** (`DataLayer`, `pulseflow_phone`, OAuth PKCE deep link) | **`PulseFlowiOS`** (`WatchConnectivity`, `ASWebAuthenticationSession` PKCE) |
+| **Persistence & Refresh** | **Room DB** (`PulseFlowDatabase`) + surface cache + **WorkManager** (30m) | **SwiftData** (`@Model`) + **App Group** (`group.com.pulseflow.shared` fallback) + `.backgroundTask(.appRefresh)` |
 
-> See [docs/feature-migration-audit.md](docs/feature-migration-audit.md) for the exact active-vs-deprecated filter applied to all 9 Wear OS samples and 9 Apple `Watch` samples.
-
-> Both apps ship with an in-memory mock repository so they run immediately on emulators and simulators without physical sensors. Swap `MockWellnessRepository` for **Health Services** (Wear OS) or **HealthKit** (watchOS) on real hardware.
+> Real sensor APIs (**Health Services** / **HealthKit**) automatically fall back to simulated readings on emulators/simulators without hardware sensors or permissions. See [watchos/Config/README.md](watchos/Config/README.md) to enable App Groups and HealthKit entitlements for signed device builds, and [docs/feature-migration-audit.md](docs/feature-migration-audit.md) for the active-vs-deprecated sample audit.
 
 ---
 

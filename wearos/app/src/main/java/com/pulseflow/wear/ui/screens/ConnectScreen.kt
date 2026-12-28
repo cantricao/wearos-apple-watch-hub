@@ -1,5 +1,9 @@
 package com.pulseflow.wear.ui.screens
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -22,6 +26,7 @@ import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TimeText
 import com.pulseflow.wear.model.AuthSessionState
+import com.pulseflow.wear.model.BleSensorState
 import com.pulseflow.wear.model.SyncStatus
 import com.pulseflow.wear.ui.theme.PulseColors
 
@@ -29,13 +34,20 @@ import com.pulseflow.wear.ui.theme.PulseColors
 fun ConnectScreen(
     syncStatus: SyncStatus,
     authState: AuthSessionState,
+    bleState: BleSensorState,
     supportsWatchFacePush: Boolean,
     onSyncNow: () -> Unit,
     onRefreshNodes: () -> Unit,
+    onToggleBleScan: () -> Unit,
     onSignIn: () -> Unit,
     onSignOut: () -> Unit
 ) {
     val listState = rememberTransformingLazyColumnState()
+    val btPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { _ ->
+        onToggleBleScan()
+    }
 
     ScreenScaffold(
         scrollState = listState,
@@ -50,7 +62,7 @@ fun ConnectScreen(
             item {
                 ListHeader {
                     Text(
-                        text = "Phone & Account",
+                        text = "Phone & Sensors",
                         style = MaterialTheme.typography.titleSmall,
                         color = PulseColors.Hydration
                     )
@@ -100,6 +112,51 @@ fun ConnectScreen(
                 ) {
                     Column {
                         Text(
+                            text = bleState.connectedDeviceName ?: "BLE Heart Sensor",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = PulseColors.OnSurface
+                        )
+                        Text(
+                            text = bleState.statusMessage,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = PulseColors.OnSurfaceMuted
+                        )
+                    }
+                }
+            }
+
+            item {
+                FilledTonalButton(
+                    onClick = {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !bleState.isScanning) {
+                            btPermissionLauncher.launch(
+                                arrayOf(
+                                    Manifest.permission.BLUETOOTH_SCAN,
+                                    Manifest.permission.BLUETOOTH_CONNECT
+                                )
+                            )
+                        } else {
+                            onToggleBleScan()
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.filledTonalButtonColors(containerColor = PulseColors.SurfaceVariant)
+                ) {
+                    Text(
+                        text = if (bleState.isScanning) "Stop BLE Scan" else "Scan BLE (0x180D)",
+                        color = PulseColors.OnSurface
+                    )
+                }
+            }
+
+            item {
+                Card(
+                    onClick = {},
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = PulseColors.Surface)
+                ) {
+                    Column {
+                        Text(
                             text = if (authState.isSignedIn) "OAuth Connected" else "OAuth 2.0 PKCE",
                             style = MaterialTheme.typography.titleSmall,
                             color = PulseColors.OnSurface
@@ -134,15 +191,15 @@ fun ConnectScreen(
                 ) {
                     Column {
                         Text(
-                            text = "Watch Face Push",
+                            text = "Background & WFF",
                             style = MaterialTheme.typography.titleSmall,
                             color = PulseColors.OnSurface
                         )
                         Text(
                             text = if (supportsWatchFacePush) {
-                                "Available (Wear OS 6+)"
+                                "WorkManager 30m · WFF Push OK"
                             } else {
-                                "Requires Wear OS 6+ (API 36)"
+                                "WorkManager 30m · Push needs API 36"
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = PulseColors.OnSurfaceMuted

@@ -17,12 +17,22 @@
     <key>CFBundlePackageType</key>
     <string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.0.0</string>
+    <string>1.2.0</string>
     <key>CFBundleVersion</key>
-    <string>1</string>
+    <string>3</string>
     <key>WKApplication</key>
     <true/>
     <key>WKWatchOnly</key>
-    <true/>
+    <false/>
+    <key>WKCompanionAppBundleIdentifier</key>
+    <string>com.pulseflow.ios</string>
+    <key>NSHealthShareUsageDescription</key>
+    <string>PulseFlow reads heart rate, steps, and active energy to display your daily wellness dashboard.</string>
+    <key>NSHealthUpdateUsageDescription</key>
+    <string>PulseFlow logs water intake and guided wellness sessions to Health.</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>PulseFlow uses the microphone to record quick voice memos.</string>
+    <key>NSBluetoothAlwaysUsageDescription</key>
+    <string>PulseFlow scans for nearby Bluetooth heart-rate sensors.</string>
 </dict>
 </plist>

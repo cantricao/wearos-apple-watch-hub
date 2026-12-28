@@ -83,13 +83,24 @@ struct DashboardView: View {
                     }
 
                     NavigationLink {
+                        VoiceNoteView(viewModel: viewModel)
+                    } label: {
+                        NavRowLabel(
+                            systemImage: "mic.fill",
+                            tint: PulseTheme.steps,
+                            title: "Voice Note",
+                            subtitle: "Quick audio memo"
+                        )
+                    }
+
+                    NavigationLink {
                         ConnectView(viewModel: viewModel)
                     } label: {
                         NavRowLabel(
                             systemImage: "arrow.triangle.2.circlepath",
                             tint: PulseTheme.hydration,
                             title: "Connect",
-                            subtitle: viewModel.syncStatus.isPhoneReachable ? "iPhone reachable" : "Sync & BLE sensors"
+                            subtitle: viewModel.syncStatus.isPhoneReachable ? "iPhone reachable" : "Sync, OAuth & BLE"
                         )
                     }
                 }

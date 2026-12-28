@@ -1,5 +1,9 @@
 package com.pulseflow.wear.ui.screens
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -18,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,9 +30,12 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
@@ -40,9 +48,26 @@ import com.pulseflow.wear.ui.theme.PulseColors
 @Composable
 fun HeartRateScreen(
     metrics: DailyMetrics,
+    sensorSource: String,
     onStartMonitoring: () -> Unit,
     onStopMonitoring: () -> Unit
 ) {
+    val context = LocalContext.current
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { _ ->
+        onStopMonitoring()
+        onStartMonitoring()
+    }
+
+    LaunchedEffect(Unit) {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.BODY_SENSORS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            permissionLauncher.launch(Manifest.permission.BODY_SENSORS)
+        }
+    }
+
     DisposableEffect(Unit) {
         onStartMonitoring()
         onDispose { onStopMonitoring() }
@@ -63,7 +88,7 @@ fun HeartRateScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 20.dp, vertical = 28.dp),
+                .padding(horizontal = 20.dp, vertical = 26.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -81,9 +106,10 @@ fun HeartRateScreen(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "LIVE (SIM)",
+                    text = sensorSource,
                     style = MaterialTheme.typography.labelSmall,
-                    color = PulseColors.HeartRate
+                    color = PulseColors.HeartRate,
+                    textAlign = TextAlign.Center
                 )
             }
 
@@ -110,7 +136,7 @@ fun HeartRateScreen(
                 color = PulseColors.OnSurfaceMuted
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
             HeartRateBarChart(
                 samples = metrics.recentHeartRates,
                 modifier = Modifier
