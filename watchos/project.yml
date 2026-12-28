@@ -26,6 +26,8 @@ targets:
       - path: Sources/PulseFlowCore
     settings:
       base:
+        PRODUCT_NAME: PulseFlowCore
+        PRODUCT_MODULE_NAME: PulseFlowCore
         PRODUCT_BUNDLE_IDENTIFIER: com.pulseflow.core.ios
         GENERATE_INFOPLIST_FILE: true
         CURRENT_PROJECT_VERSION: "1"
