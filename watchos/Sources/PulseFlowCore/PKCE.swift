@@ -84,14 +84,15 @@ public enum PKCEHelper {
             h4 = h4 &+ e; h5 = h5 &+ f; h6 = h6 &+ g; h7 = h7 &+ h
         }
 
-        return [h0, h1, h2, h3, h4, h5, h6, h7].flatMap { word in
-            [
-                UInt8((word >> 24) & 0xFF),
-                UInt8((word >> 16) & 0xFF),
-                UInt8((word >> 8) & 0xFF),
-                UInt8(word & 0xFF)
-            ]
+        var out: [UInt8] = []
+        out.reserveCapacity(32)
+        for word: UInt32 in [h0, h1, h2, h3, h4, h5, h6, h7] {
+            out.append(UInt8((word >> 24) & 0xFF))
+            out.append(UInt8((word >> 16) & 0xFF))
+            out.append(UInt8((word >> 8) & 0xFF))
+            out.append(UInt8(word & 0xFF))
         }
+        return out
     }
 }
 
