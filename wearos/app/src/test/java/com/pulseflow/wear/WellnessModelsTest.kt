@@ -2,8 +2,11 @@ package com.pulseflow.wear
 
 import com.pulseflow.wear.model.BreathPhase
 import com.pulseflow.wear.model.BreathSessionState
+import com.pulseflow.wear.model.CustomWorkoutPlan
 import com.pulseflow.wear.model.DailyMetrics
 import com.pulseflow.wear.model.HeartRateZone
+import com.pulseflow.wear.model.OAuthConfig
+import com.pulseflow.wear.model.WellnessTask
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -61,5 +64,39 @@ class WellnessModelsTest {
         assertTrue(finished.isCompleted)
         assertFalse(finished.isRunning)
         assertEquals("0:00", finished.formattedRemaining())
+    }
+
+    @Test
+    fun `projectedHydrationTimeline decays monotonically`() {
+        val points = DailyMetrics(hydrationMl = 1600, hydrationGoalMl = 2000)
+            .projectedHydrationTimeline(hours = 8, halfLifeHours = 6.0)
+        assertEquals(5, points.size)
+        assertEquals(1600, points.first().projectedMl)
+        assertTrue(points.last().projectedMl < points.first().projectedMl)
+        assertTrue(points.zipWithNext().all { (a, b) -> b.projectedMl <= a.projectedMl })
+    }
+
+    @Test
+    fun `defaultTempoRun sums interval durations`() {
+        val plan = CustomWorkoutPlan.defaultTempoRun()
+        assertEquals(32, plan.totalMinutes)
+        assertEquals(5, plan.steps.size)
+    }
+
+    @Test
+    fun `oauth pkce challenge uses RFC 7636 S256 vector`() {
+        // Official RFC 7636 Appendix B test vector
+        val challenge = OAuthConfig.pkceChallengeS256("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")
+        assertEquals("E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM", challenge)
+        val url = OAuthConfig().buildAuthorizationUri("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk", "state123")
+        assertTrue(url.contains("code_challenge_method=S256"))
+        assertTrue(url.contains("state=state123"))
+    }
+
+    @Test
+    fun `wellnessTask defaults contain four habits`() {
+        val defaults = WellnessTask.defaults()
+        assertEquals(4, defaults.size)
+        assertEquals(1, defaults.count { it.isCompleted })
     }
 }

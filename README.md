@@ -10,12 +10,19 @@ Use this repository as a side-by-side reference for smartwatch architecture, rot
 
 Both native apps implement **PulseFlow**, a lightweight standalone wellness companion:
 
-| Screen | Wear OS (`wearos/`) | Apple Watch (`watchos/`) |
+| Screen / Capability | Wear OS (`wearos/`) | Apple Watch (`watchos/`) |
 | --- | --- | --- |
-| **Today Dashboard** | Concentric `Canvas` activity rings inside `TransformingLazyColumn` | Concentric `Circle.trim` activity rings inside `List` + `NavigationStack` |
-| **Hydration Tracker** | `CircularProgressIndicator` + `onRotaryScrollEvent` (`±250 ml`) + haptics | `Circle.trim` gauge + `.digitalCrownRotation` (`±250 ml`) + `WKInterfaceDevice` haptics |
+| **Today Dashboard** | Concentric `Canvas` activity rings inside `TransformingLazyColumn` | Concentric `Circle.trim` activity rings + watchOS 10 `.containerBackground` |
+| **Hydration Tracker** | `CircularProgressIndicator` + `onRotaryScrollEvent` (`±250 ml`) + haptics | `Circle.trim` gauge + `.digitalCrownRotation` (`±250 ml`) + VoiceOver adjustable action |
+| **Daily Habits & Chart** | `CheckboxButton` list + weekly bar chart (`TasksScreen`) | Checklist + **Swift Charts** `BarMark` trend (`TasksView`) |
+| **Workout Plan** | Structured interval preview (`WorkoutPlanScreen`) | Structured interval preview matching WorkoutKit concepts (`WorkoutPlanView`) |
 | **Breath Timer** | Animated breathing orb (`1m` / `3m` / `5m` presets, box cycle) | Animated breathing orb (`1m` / `3m` / `5m` presets, box cycle) |
-| **Heart Rate Monitor** | Pulsing heart icon + simulated live BPM stream + 7-sample sparkline | Pulsing heart icon + simulated live BPM stream + 7-sample sparkline |
+| **Heart Rate Monitor** | Pulsing heart icon + simulated live BPM stream + 7-sample sparkline | Pulsing heart icon + simulated live BPM + `CoreBluetooth` (`0x180D`) scanner |
+| **Voice Note** | `AudioRecord` / `AudioTrack` memo recorder with permission & fallback (`VoiceNoteScreen`) | — (WearSpeakerSample port) |
+| **Watch Face Surfaces** | Active `ComplicationDataSourceService`, ProtoLayout `TileService`, declarative `watchface-wff/` XML | Modern **WidgetKit** `WidgetBundle` (2 widgets, 4 accessory families, timeline projection) |
+| **Phone Sync & Auth** | `DataLayer` (`DataClient` / `MessageClient` / `CapabilityClient`) + OAuth 2.0 PKCE + API 36 Watch Face Push check | `WatchConnectivity` (`WCSessionDelegate`) + `.backgroundTask(.appRefresh)` |
+
+> See [docs/feature-migration-audit.md](docs/feature-migration-audit.md) for the exact active-vs-deprecated filter applied to all 9 Wear OS samples and 9 Apple `Watch` samples.
 
 > Both apps ship with an in-memory mock repository so they run immediately on emulators and simulators without physical sensors. Swap `MockWellnessRepository` for **Health Services** (Wear OS) or **HealthKit** (watchOS) on real hardware.
 

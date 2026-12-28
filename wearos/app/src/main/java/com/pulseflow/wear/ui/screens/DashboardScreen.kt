@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -22,6 +21,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
@@ -41,9 +42,17 @@ import com.pulseflow.wear.ui.theme.PulseColors
 @Composable
 fun DashboardScreen(
     metrics: DailyMetrics,
+    completedTasks: Int,
+    totalTasks: Int,
+    workoutName: String,
+    syncLabel: String,
     onOpenHydration: () -> Unit,
     onOpenBreath: () -> Unit,
-    onOpenHeartRate: () -> Unit
+    onOpenHeartRate: () -> Unit,
+    onOpenTasks: () -> Unit,
+    onOpenWorkout: () -> Unit,
+    onOpenVoiceNote: () -> Unit,
+    onOpenConnect: () -> Unit
 ) {
     val listState = rememberTransformingLazyColumnState()
 
@@ -101,6 +110,26 @@ fun DashboardScreen(
 
             item {
                 QuickNavButton(
+                    iconRes = R.drawable.ic_check,
+                    iconTint = PulseColors.Steps,
+                    title = "Daily Habits",
+                    subtitle = "$completedTasks / $totalTasks complete",
+                    onClick = onOpenTasks
+                )
+            }
+
+            item {
+                QuickNavButton(
+                    iconRes = R.drawable.ic_workout,
+                    iconTint = PulseColors.Calories,
+                    title = "Workout Plan",
+                    subtitle = workoutName,
+                    onClick = onOpenWorkout
+                )
+            }
+
+            item {
+                QuickNavButton(
                     iconRes = R.drawable.ic_breath,
                     iconTint = PulseColors.Breath,
                     title = "Breathe",
@@ -118,6 +147,26 @@ fun DashboardScreen(
                     onClick = onOpenHeartRate
                 )
             }
+
+            item {
+                QuickNavButton(
+                    iconRes = R.drawable.ic_mic,
+                    iconTint = PulseColors.Steps,
+                    title = "Voice Note",
+                    subtitle = "Quick audio memo",
+                    onClick = onOpenVoiceNote
+                )
+            }
+
+            item {
+                QuickNavButton(
+                    iconRes = R.drawable.ic_sync,
+                    iconTint = PulseColors.Hydration,
+                    title = "Connect",
+                    subtitle = "$syncLabel · OAuth & WFF",
+                    onClick = onOpenConnect
+                )
+            }
         }
     }
 }
@@ -129,8 +178,11 @@ private fun ActivityRings(
     hydrationProgress: Float,
     steps: Int
 ) {
+    val summary = "$steps steps, ${(calorieProgress * 100).toInt()} percent calories, ${(hydrationProgress * 100).toInt()} percent hydration"
     Box(
-        modifier = Modifier.size(108.dp),
+        modifier = Modifier
+            .size(108.dp)
+            .semantics(mergeDescendants = true) { contentDescription = summary },
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -215,7 +267,7 @@ private fun QuickNavButton(
         icon = {
             Icon(
                 painter = painterResource(iconRes),
-                contentDescription = title,
+                contentDescription = null,
                 tint = iconTint,
                 modifier = Modifier.size(20.dp)
             )

@@ -38,6 +38,29 @@ struct DashboardView: View {
                     }
 
                     NavigationLink {
+                        TasksView(viewModel: viewModel)
+                    } label: {
+                        let done = viewModel.tasks.filter(\.isCompleted).count
+                        NavRowLabel(
+                            systemImage: "checkmark.circle.fill",
+                            tint: PulseTheme.steps,
+                            title: "Daily Habits",
+                            subtitle: "\(done) / \(viewModel.tasks.count) complete"
+                        )
+                    }
+
+                    NavigationLink {
+                        WorkoutPlanView(plan: viewModel.workoutPlan)
+                    } label: {
+                        NavRowLabel(
+                            systemImage: "figure.run",
+                            tint: PulseTheme.calories,
+                            title: "Workout Plan",
+                            subtitle: viewModel.workoutPlan.name
+                        )
+                    }
+
+                    NavigationLink {
                         BreathTimerView(viewModel: viewModel)
                     } label: {
                         NavRowLabel(
@@ -58,9 +81,21 @@ struct DashboardView: View {
                             subtitle: "\(viewModel.metrics.heartRateBpm) BPM · \(viewModel.metrics.heartRateZone.rawValue)"
                         )
                     }
+
+                    NavigationLink {
+                        ConnectView(viewModel: viewModel)
+                    } label: {
+                        NavRowLabel(
+                            systemImage: "arrow.triangle.2.circlepath",
+                            tint: PulseTheme.hydration,
+                            title: "Connect",
+                            subtitle: viewModel.syncStatus.isPhoneReachable ? "iPhone reachable" : "Sync & BLE sensors"
+                        )
+                    }
                 }
             }
             .navigationTitle("PulseFlow")
+            .containerBackground(PulseTheme.steps.opacity(0.18).gradient, for: .navigation)
         }
     }
 }
@@ -92,6 +127,7 @@ private struct NavRowLabel: View {
             Image(systemName: systemImage)
                 .foregroundStyle(tint)
                 .frame(width: 20)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
                     .font(.headline)

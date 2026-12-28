@@ -18,6 +18,21 @@ targets:
         GENERATE_INFOPLIST_FILE: true
         CURRENT_PROJECT_VERSION: "1"
         MARKETING_VERSION: "1.0.0"
+  PulseFlowWidgets:
+    type: app-extension
+    platform: watchOS
+    sources:
+      - path: Sources/PulseFlowWidgets
+    dependencies:
+      - target: PulseFlowCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.pulseflow.watch.widgets
+        GENERATE_INFOPLIST_FILE: false
+        INFOPLIST_FILE: Sources/PulseFlowWidgets/Info.plist
+        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "1.0.0"
+        SKIP_INSTALL: true
   PulseFlowWatch:
     type: application
     platform: watchOS
@@ -25,11 +40,15 @@ targets:
       - path: Sources/PulseFlowWatch
     dependencies:
       - target: PulseFlowCore
+      - target: PulseFlowWidgets
+        embed: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.pulseflow.watch
         GENERATE_INFOPLIST_FILE: false
         INFOPLIST_FILE: Sources/PulseFlowWatch/Info.plist
+        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "1.0.0"
         ENABLE_PREVIEWS: true
         TARGETED_DEVICE_FAMILY: "4"
         WK_APPLICATION: true

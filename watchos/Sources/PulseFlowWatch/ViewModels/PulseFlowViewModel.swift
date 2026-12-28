@@ -1,32 +1,70 @@
 import Foundation
 import Combine
+import WidgetKit
 import PulseFlowCore
 
 @MainActor
 final class PulseFlowViewModel: ObservableObject {
     @Published private(set) var metrics = DailyMetrics()
     @Published private(set) var breathState = BreathSessionState()
+    @Published private(set) var tasks = WellnessTask.defaults()
+    @Published private(set) var workoutPlan = CustomWorkoutPlan.defaultTempoRun()
+    @Published private(set) var syncStatus = SyncStatus()
+    @Published private(set) var bleState = BleSensorState()
 
     private let repository: WellnessRepository
+    private let connectivity = WatchConnectivityManager()
+    private let bluetooth = BluetoothSensorManager()
     private var timerTask: Task<Void, Never>?
     private var heartRateTask: Task<Void, Never>?
     private var heartRateStep = 0
 
     init(repository: WellnessRepository = MockWellnessRepository()) {
         self.repository = repository
+        connectivity.onStatusChange = { [weak self] status in
+            Task { @MainActor in
+                self?.syncStatus = status
+            }
+        }
+        bluetooth.onStateChange = { [weak self] state in
+            Task { @MainActor in
+                self?.bleState = state
+            }
+        }
+        connectivity.activate()
+        persistAndReloadWidgets()
     }
 
     func addHydrationCup() {
         metrics = metrics.adjustingHydration(by: DailyMetrics.cupSizeMl)
+        persistAndReloadWidgets()
     }
 
     func removeHydrationCup() {
         metrics = metrics.adjustingHydration(by: -DailyMetrics.cupSizeMl)
+        persistAndReloadWidgets()
     }
 
     func setHydrationMl(_ value: Int) {
         let clamped = min(max(value, 0), metrics.hydrationGoalMl * 2)
         metrics.hydrationMl = clamped
+        persistAndReloadWidgets()
+    }
+
+    func toggleTask(_ id: String) {
+        guard let index = tasks.firstIndex(where: { $0.id == id }) else { return }
+        tasks[index].isCompleted.toggle()
+        persistAndReloadWidgets()
+    }
+
+    func syncWithPhone() {
+        let completed = tasks.filter(\.isCompleted).count
+        connectivity.syncSnapshot(metrics: metrics, completedTasks: completed)
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    func toggleBleScan() {
+        bluetooth.toggleScan(currentlyScanning: bleState.isScanning)
     }
 
     func selectBreathDuration(_ minutes: Int) {
@@ -76,6 +114,16 @@ final class PulseFlowViewModel: ObservableObject {
         heartRateTask = nil
     }
 
+    func handleBackgroundRefresh() {
+        persistAndReloadWidgets()
+    }
+
+    private func persistAndReloadWidgets() {
+        let completed = tasks.filter(\.isCompleted).count
+        connectivity.persistForWidgets(metrics: metrics, completedTasks: completed)
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
     private func stopBreathTimer() {
         timerTask?.cancel()
         timerTask = nil
@@ -85,5 +133,6 @@ final class PulseFlowViewModel: ObservableObject {
     deinit {
         timerTask?.cancel()
         heartRateTask?.cancel()
+        bluetooth.stopScan()
     }
 }

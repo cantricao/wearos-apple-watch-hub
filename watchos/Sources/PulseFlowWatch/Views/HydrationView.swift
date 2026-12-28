@@ -11,11 +11,13 @@ struct HydrationView: View {
         ZStack {
             Circle()
                 .stroke(PulseTheme.hydration.opacity(0.2), lineWidth: 7)
+                .accessibilityHidden(true)
             Circle()
                 .trim(from: 0, to: viewModel.metrics.hydrationProgress)
                 .stroke(PulseTheme.hydration, style: StrokeStyle(lineWidth: 7, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .animation(.easeInOut(duration: 0.25), value: viewModel.metrics.hydrationProgress)
+                .accessibilityHidden(true)
 
             VStack(spacing: 4) {
                 Text("Hydration")
@@ -39,6 +41,7 @@ struct HydrationView: View {
                     }
                     .buttonStyle(.bordered)
                     .frame(width: 44, height: 34)
+                    .accessibilityLabel("Remove 250 milliliters")
 
                     Button {
                         WKInterfaceDevice.current().play(.success)
@@ -52,6 +55,7 @@ struct HydrationView: View {
                     .buttonStyle(.borderedProminent)
                     .tint(PulseTheme.hydration)
                     .frame(width: 44, height: 34)
+                    .accessibilityLabel("Add 250 milliliters")
                 }
                 .padding(.top, 4)
 
@@ -61,6 +65,21 @@ struct HydrationView: View {
             }
         }
         .padding(6)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Daily hydration")
+        .accessibilityValue("\(viewModel.metrics.hydrationMl) of \(viewModel.metrics.hydrationGoalMl) milliliters")
+        .accessibilityHint("Swipe up or down, or turn the Digital Crown, to adjust by 250 milliliters.")
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment:
+                viewModel.addHydrationCup()
+            case .decrement:
+                viewModel.removeHydrationCup()
+            @unknown default:
+                break
+            }
+            crownValue = Double(viewModel.metrics.hydrationMl)
+        }
         .focusable(true)
         .focused($isFocused)
         .digitalCrownRotation(
@@ -80,5 +99,6 @@ struct HydrationView: View {
             isFocused = true
         }
         .navigationTitle("Hydration")
+        .containerBackground(PulseTheme.hydration.opacity(0.2).gradient, for: .navigation)
     }
 }

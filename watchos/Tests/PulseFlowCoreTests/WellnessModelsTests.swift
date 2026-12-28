@@ -49,4 +49,27 @@ final class WellnessModelsTests: XCTestCase {
         XCTAssertFalse(finished.isRunning)
         XCTAssertEqual(finished.formattedRemaining, "0:00")
     }
+
+    func testProjectedHydrationTimelineDecaysMonotonically() {
+        let points = DailyMetrics(hydrationMl: 1600, hydrationGoalMl: 2000)
+            .projectedHydrationTimeline(hours: 8, halfLifeHours: 6.0)
+        XCTAssertEqual(points.count, 5)
+        XCTAssertEqual(points.first?.projectedMl, 1600)
+        XCTAssertLessThan(points.last?.projectedMl ?? 0, points.first?.projectedMl ?? 0)
+        for index in 1..<points.count {
+            XCTAssertLessThanOrEqual(points[index].projectedMl, points[index - 1].projectedMl)
+        }
+    }
+
+    func testDefaultTempoRunTotalMinutes() {
+        let plan = CustomWorkoutPlan.defaultTempoRun()
+        XCTAssertEqual(plan.totalMinutes, 32)
+        XCTAssertEqual(plan.steps.count, 5)
+    }
+
+    func testWellnessTaskDefaults() {
+        let defaults = WellnessTask.defaults()
+        XCTAssertEqual(defaults.count, 4)
+        XCTAssertEqual(defaults.filter(\.isCompleted).count, 1)
+    }
 }

@@ -9,5 +9,8 @@ struct PulseFlowWatchApp: App {
             DashboardView(viewModel: viewModel)
                 .preferredColorScheme(.dark)
         }
+        .backgroundTask(.appRefresh("com.pulseflow.refresh")) {
+            await viewModel.handleBackgroundRefresh()
+        }
     }
 }
