@@ -1,0 +1,29 @@
+name: PulseFlowWatch
+options:
+  bundleIdPrefix: com.pulseflow
+  deploymentTarget:
+    watchOS: "10.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+targets:
+  PulseFlowCore:
+    type: framework
+    platform: watchOS
+    sources:
+      - path: Sources/PulseFlowCore
+  PulseFlowWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - path: Sources/PulseFlowWatch
+    dependencies:
+      - target: PulseFlowCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.pulseflow.watch
+        GENERATE_INFOPLIST_FILE: false
+        INFOPLIST_FILE: Sources/PulseFlowWatch/Info.plist
+        ENABLE_PREVIEWS: true
+        TARGETED_DEVICE_FAMILY: "4"
+        WK_APPLICATION: true

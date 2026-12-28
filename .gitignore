@@ -1,0 +1,29 @@
+# macOS / OS files
+.DS_Store
+Thumbs.db
+
+# Android / Gradle / Wear OS
+wearos/.gradle/
+wearos/build/
+wearos/app/build/
+wearos/local.properties
+wearos/.idea/
+*.iml
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# Swift / Xcode / watchOS
+watchos/.build/
+watchos/.swiftpm/
+watchos/*.xcodeproj/
+watchos/*.xcworkspace/
+watchos/DerivedData/
+*.xcuserstate
+*.ipa
+*.dSYM/
+
+# IDE & logs
+.vscode/
+*.log

@@ -1,0 +1,41 @@
+name: watchOS CI
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - "watchos/**"
+      - ".github/workflows/watchos-ci.yml"
+  pull_request:
+    branches: [ main ]
+    paths:
+      - "watchos/**"
+      - ".github/workflows/watchos-ci.yml"
+
+jobs:
+  test-and-build:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: watchos
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run PulseFlowCore SwiftPM tests
+        run: swift test
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build watchOS app for Simulator
+        run: |
+          xcodebuild build \
+            -project PulseFlowWatch.xcodeproj \
+            -scheme PulseFlowWatch \
+            -destination 'generic/platform=watchOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO
