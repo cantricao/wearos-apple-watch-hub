@@ -40,15 +40,15 @@ flowchart LR
 
 ---
 
-## Forked Official Wear OS Repositories (`github.com/android`)
+## Official Wear OS Repositories (`wearos-samples/`)
 
-Active Wear OS sample and codelab repositories forked to this account:
+Active Wear OS sample and codelab repositories from `github.com/android` — both forked on GitHub and imported into [`wearos-samples/`](wearos-samples/README.md) with each project's Apache-2.0 `LICENSE` preserved:
 
-| Repository | Upstream | Description |
-| --- | --- | --- |
-| [cantricao/wear-os-samples](https://github.com/cantricao/wear-os-samples) | `android/wear-os-samples` | Multiple samples showing best practices in app, Tile, complication, and watch face development on Wear OS |
-| [cantricao/codelab-compose-for-wear-os](https://github.com/cantricao/codelab-compose-for-wear-os) | `android/codelab-compose-for-wear-os` | Hands-on codelab for applying Jetpack Compose to Wear OS |
-| [cantricao/codelab-wear-tiles](https://github.com/cantricao/codelab-wear-tiles) | `android/codelab-wear-tiles` | Hands-on codelab for building Wear OS Tiles |
+| Directory | Fork | Upstream | Description |
+| --- | --- | --- | --- |
+| [`wearos-samples/wear-os-samples/`](wearos-samples/wear-os-samples/) | [cantricao/wear-os-samples](https://github.com/cantricao/wear-os-samples) | `android/wear-os-samples` | Multiple samples showing best practices in app, Tile, complication, and watch face development on Wear OS |
+| [`wearos-samples/codelab-compose-for-wear-os/`](wearos-samples/codelab-compose-for-wear-os/) | [cantricao/codelab-compose-for-wear-os](https://github.com/cantricao/codelab-compose-for-wear-os) | `android/codelab-compose-for-wear-os` | Hands-on codelab for applying Jetpack Compose to Wear OS |
+| [`wearos-samples/codelab-wear-tiles/`](wearos-samples/codelab-wear-tiles/) | [cantricao/codelab-wear-tiles](https://github.com/cantricao/codelab-wear-tiles) | `android/codelab-wear-tiles` | Hands-on codelab for building Wear OS Tiles |
 
 ## Official Apple watchOS Sample Code (`watchos-samples/`)
 
@@ -69,6 +69,7 @@ wearos-apple-watch-hub/
 │   │   ├── model/               # DailyMetrics, BreathSessionState, HeartRateZone
 │   │   └── ui/                  # Theme, ViewModel, Navigation, 4 watch screens
 │   └── app/src/test/            # JUnit unit tests for domain logic
+├── wearos-samples/              # 3 official Android Wear OS repos (Apache-2.0)
 ├── watchos/                     # Native PulseFlow watchOS project (Swift + SwiftUI, watchOS 10+)
 │   ├── Package.swift            # Cross-platform SwiftPM package for PulseFlowCore
 │   ├── project.yml              # XcodeGen spec for generating PulseFlowWatch.xcodeproj
